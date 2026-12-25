@@ -1,14 +1,5 @@
 import { z } from "zod";
-import { normalizePhone } from "@/lib/auth/phone";
-import { farmerInputSchema } from "./farmer";
-
-const phone = z
-  .string()
-  .trim()
-  .refine((v) => normalizePhone(v) !== null, {
-    message: "Enter a valid phone number, e.g. 0300 1234567 or +92 300 1234567",
-  })
-  .transform((v) => normalizePhone(v) as string);
+import { farmerInputSchema, phoneSchema as phone } from "./farmer";
 
 // bcrypt only ever reads the first 72 BYTES, so a longer password would silently
 // have its tail ignored. Count bytes, not characters — Urdu characters are 2-3.

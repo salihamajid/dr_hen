@@ -71,7 +71,12 @@ async function processInboundMessage(msg: MetaInboundMessage) {
   // silently missed every real inbound message, which the demo simulate
   // route never caught since it fabricates `from` from farmer.whatsappNumber
   // (already "+"-prefixed) rather than Meta's real wire format.
-  const farmer = await prisma.farmer.findUnique({ where: { whatsappNumber: toE164(msg.from) } });
+  const number = toE164(msg.from);
+  let farmer = await prisma.farmer.findUnique({ where: { whatsappNumber: number } });
+  if (!farmer && number.startsWith("+92")) {
+    // Farmers added before numbers were normalised are stored as "03...".
+    farmer = await prisma.farmer.findUnique({ where: { whatsappNumber: `0${number.slice(3)}` } });
+  }
   if (!farmer) {
     console.warn(`[whatsapp] inbound message from unknown number ${msg.from}, ignoring`);
     return;

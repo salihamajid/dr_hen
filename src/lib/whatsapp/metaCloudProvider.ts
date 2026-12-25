@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { normalizePhone } from "@/lib/auth/phone";
 import type { WhatsAppProvider } from "./WhatsAppProvider";
 import type { FetchedMedia, SendResult, TemplateOptions } from "./types";
 
@@ -18,7 +19,7 @@ function requireEnv(name: string): string {
   return value;
 }
 
-async function graphPost(body: Record<string, unknown>): Promise<SendResult> {
+async function graphPost(to: string, body: Record<string, unknown>): Promise<SendResult> {
   const phoneNumberId = requireEnv("WHATSAPP_PHONE_NUMBER_ID");
   const accessToken = requireEnv("WHATSAPP_ACCESS_TOKEN");
 
@@ -28,7 +29,8 @@ async function graphPost(body: Record<string, unknown>): Promise<SendResult> {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ messaging_product: "whatsapp", ...body }),
+    // Older farmers are stored as typed ("0300..."), which Meta can't route.
+    body: JSON.stringify({ messaging_product: "whatsapp", to: normalizePhone(to) ?? to, ...body }),
   });
 
   const rawBody = await res.text();
@@ -82,8 +84,7 @@ export const metaCloudProvider: WhatsAppProvider = {
       });
     }
 
-    return graphPost({
-      to,
+    return graphPost(to, {
       type: "template",
       template: {
         name: templateName,
@@ -94,11 +95,11 @@ export const metaCloudProvider: WhatsAppProvider = {
   },
 
   async sendText(to, body): Promise<SendResult> {
-    return graphPost({ to, type: "text", text: { body } });
+    return graphPost(to, { type: "text", text: { body } });
   },
 
   async sendMedia(to, mediaUrl, caption): Promise<SendResult> {
-    return graphPost({ to, type: "video", video: { link: mediaUrl, caption } });
+    return graphPost(to, { type: "video", video: { link: mediaUrl, caption } });
   },
 
   verifyWebhookSignature(rawBody, signature): boolean {

@@ -38,7 +38,7 @@ export function FarmerForm() {
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      setError(body?.error?.formErrors?.[0] ?? "Failed to save farmer");
+      setError(body?.error?.fieldErrors?.whatsappNumber?.[0] ?? body?.error?.formErrors?.[0] ?? "Failed to save farmer");
       return;
     }
 

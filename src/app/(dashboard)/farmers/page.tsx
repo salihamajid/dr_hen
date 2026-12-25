@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/Badge";
 import { FarmerActions } from "@/components/dashboard/FarmerActions";
+import { SendVideoToAllButton } from "@/components/dashboard/SendVideoToAllButton";
 import { issueLabelFor } from "@/components/dashboard/FarmersOverviewTable";
 import { FARMER_STATUS_COLOR, FARMER_STATUS_LABEL } from "@/lib/constants";
 import { requireAdmin } from "@/lib/auth/dal";
@@ -60,9 +61,12 @@ export default async function FarmersPage({
             </p>
           )}
         </div>
-        <Link href="/farmers/new" className="shrink-0 rounded-lg bg-brand-red px-4 py-2 text-sm font-semibold text-white">
-          + Add Farmer
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <SendVideoToAllButton farmerCount={total} />
+          <Link href="/farmers/new" className="shrink-0 rounded-lg bg-brand-red px-4 py-2 text-sm font-semibold text-white">
+            + Add Farmer
+          </Link>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm md:p-6">

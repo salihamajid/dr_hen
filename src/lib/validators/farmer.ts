@@ -1,9 +1,18 @@
 import { z } from "zod";
+import { normalizePhone } from "@/lib/auth/phone";
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .refine((v) => normalizePhone(v) !== null, {
+    message: "Enter a valid phone number, e.g. 0300 1234567 or +92 300 1234567",
+  })
+  .transform((v) => normalizePhone(v) as string);
 
 export const farmerInputSchema = z.object({
   name: z.string().min(1),
   location: z.string().min(1),
-  whatsappNumber: z.string().min(8),
+  whatsappNumber: phoneSchema,
   flockSize: z.coerce.number().int().positive(),
   numberOfSheds: z.coerce.number().int().positive(),
   flockAgeWeeks: z.coerce.number().int().nonnegative(),
