@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth/dal";
 import { assertIntroVideoConfigured, IntroVideoConfigError, sendIntroVideoToFarmer } from "@/lib/whatsapp/introVideo";
+import { describeSendError } from "@/lib/whatsapp/sendError";
 
 export async function POST(req: NextRequest) {
   // Defence in depth: src/proxy.ts is only a first filter, so every admin handler re-checks the session.
@@ -26,9 +27,11 @@ export async function POST(req: NextRequest) {
     outcome = await sendIntroVideoToFarmer(farmer);
   } catch (err) {
     // Without this, Next.js swallows the thrown error into an opaque, bodyless
-    // 500 in production — masking exactly the Meta error detail (bad token,
-    // unapproved template, closed window, etc.) callers need to fix a failed send.
-    return NextResponse.json({ error: err instanceof Error ? err.message : "WhatsApp send failed" }, { status: 502 });
+    // 500 in production — masking the reason (bad token, unapproved template,
+    // closed window, etc.) callers need to fix a failed send. Meta's exact
+    // response is logged; the admin sees the plain-language version.
+    console.error(`[send-video] send failed for farmer ${farmer.id}:`, err);
+    return NextResponse.json({ error: describeSendError(err) }, { status: 502 });
   }
 
   return NextResponse.json({

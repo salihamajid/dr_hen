@@ -223,6 +223,14 @@ async function respond({ farmer, inbound, textContent, resolvedImage, resolvedAu
     orderBy: { createdAt: "desc" },
     take: 20,
   });
+  // A photo with no caption carries no language, and our own English instruction beside it made
+  // the model answer in English. Tell it which language the farmer was last using.
+  const lastLanguage = recent.find((m) => m.detectedLanguage)?.detectedLanguage;
+  const photoPrompt =
+    "Please analyze this photo for signs of poultry disease." +
+    (lastLanguage
+      ? ` (The farmer sent the photo without any words. This instruction is not theirs: set detectedLanguage to "${lastLanguage}" and reply in that language and script.)`
+      : "");
   // Complete exchanges only, so appending this message below leaves a well-formed request.
   const conversation: ChatTurn[] = priorConversation(recent.reverse());
 
@@ -230,7 +238,7 @@ async function respond({ farmer, inbound, textContent, resolvedImage, resolvedAu
   if (resolvedImage) {
     turns = [
       ...conversation,
-      imageTurn(resolvedImage.base64, resolvedImage.mimeType, textContent || "Please analyze this photo for signs of poultry disease."),
+      imageTurn(resolvedImage.base64, resolvedImage.mimeType, textContent || photoPrompt),
     ];
   } else if (resolvedAudio) {
     turns = [

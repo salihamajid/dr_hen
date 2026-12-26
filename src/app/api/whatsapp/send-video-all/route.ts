@@ -4,6 +4,7 @@ import { requireAdminApi } from "@/lib/auth/dal";
 import { normalizePhone } from "@/lib/auth/phone";
 import { notifyAdminChange } from "@/lib/realtime/bus";
 import { assertIntroVideoConfigured, IntroVideoConfigError, sendIntroVideoToFarmer } from "@/lib/whatsapp/introVideo";
+import { describeSendError } from "@/lib/whatsapp/sendError";
 
 /** A ceiling on one click, matching the broadcast route's — a mis-click shouldn't start an hour-long job. */
 const MAX_RECIPIENTS = 500;
@@ -52,9 +53,8 @@ export async function POST() {
       sent += 1;
     } catch (err) {
       // One farmer's failure must never stop the rest — but the admin still needs to
-      // know why, so the first failure's exact Meta error is kept and returned.
-      const message = err instanceof Error ? err.message : "Send failed";
-      firstError ??= message;
+      // know why, so the first failure's reason is returned and Meta's exact error is logged.
+      firstError ??= describeSendError(err);
       console.error(`[send-video-all] send failed for farmer ${farmer.id}:`, err);
     }
   }
