@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { farmerInputSchema } from "@/lib/validators/farmer";
 import { requireAdminApi } from "@/lib/auth/dal";
@@ -51,7 +52,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
 
-  const farmer = await prisma.farmer.create({ data: parsed.data });
+  // Farmers added before numbers were normalised are stored as "03...", which the unique index
+  // does not see as the same number, so both spellings are checked.
+  const number = parsed.data.whatsappNumber;
+  const spellings = number.startsWith("+92") ? [number, `0${number.slice(3)}`] : [number];
+  const existing = await prisma.farmer.findFirst({ where: { whatsappNumber: { in: spellings } }, select: { name: true } });
+  if (existing) {
+    return NextResponse.json(
+      { error: `This WhatsApp number is already saved for "${existing.name}". Search for that farmer, or use a different number.` },
+      { status: 409 }
+    );
+  }
+
+  let farmer;
+  try {
+    farmer = await prisma.farmer.create({ data: parsed.data });
+  } catch (err) {
+    // Two saves at the same moment can both pass the check above.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      return NextResponse.json({ error: "This WhatsApp number is already saved for another farmer." }, { status: 409 });
+    }
+    throw err;
+  }
   // Admin feed only: a farm nobody has logged into yet has no portal to update.
   notifyAdminChange("farmer");
   return NextResponse.json({ farmer }, { status: 201 });
