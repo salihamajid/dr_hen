@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/auth/dal";
-import { normalizePhone } from "@/lib/auth/phone";
+import { looksMadeUp, normalizePhone } from "@/lib/auth/phone";
 import { notifyAdminChange } from "@/lib/realtime/bus";
 import { assertIntroVideoConfigured, IntroVideoConfigError, sendIntroVideoToFarmer } from "@/lib/whatsapp/introVideo";
 import { describeSendError } from "@/lib/whatsapp/sendError";
@@ -39,7 +39,7 @@ export async function POST() {
   let skipped = 0;
   for (const farmer of farmers) {
     const number = normalizePhone(farmer.whatsappNumber);
-    if (!number) skipped += 1;
+    if (!number || looksMadeUp(number)) skipped += 1;
     else if (!byNumber.has(number) || farmer.whatsappNumber === number) byNumber.set(number, farmer);
   }
   const toSend = [...byNumber.values()];

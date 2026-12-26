@@ -22,3 +22,12 @@ export function normalizePhone(raw: string): string | null {
 
   return /^[1-9]\d{9,14}$/.test(digits) ? `+${digits}` : null;
 }
+
+/**
+ * True for placeholder numbers someone typed just to fill the box: the last seven digits are
+ * all the same ("+923011111111") or a straight run ("+923001234567"). These are well formed, so
+ * normalizePhone accepts them, but a bulk send to them pays to message a stranger.
+ */
+export function looksMadeUp(number: string): boolean {
+  return /(\d)\1{6}$/.test(number) || /(1234567|7654321)$/.test(number);
+}

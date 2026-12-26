@@ -10,7 +10,7 @@ export function SendVideoToAllButton({ farmerCount }: { farmerCount: number }) {
   const [error, setError] = useState<string | null>(null);
 
   async function sendToAll() {
-    if (!window.confirm(`Send the intro video to all ${farmerCount} farmers now?`)) return;
+    if (!window.confirm(`Send the intro video to all ${farmerCount} farmers now? Numbers that look made up are skipped.`)) return;
     setSending(true);
     setError(null);
     setResult(null);
@@ -19,7 +19,7 @@ export function SendVideoToAllButton({ farmerCount }: { farmerCount: number }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body?.error ?? "Failed to start");
       const notes = [
-        body.skipped > 0 && `${body.skipped} skipped — number looks invalid`,
+        body.skipped > 0 && `${body.skipped} skipped — number looks invalid or made up`,
         body.duplicates > 0 && `${body.duplicates} duplicate number${body.duplicates === 1 ? "" : "s"}`,
       ].filter(Boolean);
       const skippedNote = notes.length ? ` (${notes.join(", ")})` : "";
